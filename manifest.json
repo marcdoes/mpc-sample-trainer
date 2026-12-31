@@ -1,0 +1,10 @@
+{
+  "name": "MPC Sample Studio",
+  "short_name": "MPC Studio",
+  "description": "Touch-first Akai MPC Sample Hip-Hop & Boom Bap trainer with Web MIDI sync, 104 factory kits, and 16-Levels theory.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#111216",
+  "theme_color": "#e63946",
+  "orientation": "any"
+}

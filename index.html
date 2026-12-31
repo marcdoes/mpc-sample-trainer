@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#111216" />
+  <title>Akai MPC Sample Studio — Boom Bap, Sampling & MIDI Trainer</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- Non-blocking Safari / No-Web-MIDI Fallback Notice -->
+  <div id="safariNotice" class="safari-notice hidden" role="status">
+    <div class="safari-notice-body">
+      <span class="badge badge-amber">Web MIDI Notice</span>
+      <span>
+        Standard Safari does not expose Web MIDI. All touch pads, Boom Bap audio, labs, and Pocket Grader work right here — for bidirectional USB-C MIDI with your <strong>Akai MPC Sample</strong>, open this URL in <strong>MIDIWeb Browser</strong> on your iPad mini.
+      </span>
+    </div>
+    <button id="dismissSafariNotice" class="btn-icon" aria-label="Dismiss notice">&times;</button>
+  </div>
+
+  <!-- Top Hardware Header Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <div class="brand-text">
+          <span class="brand-title">AKAI <strong>MPC SAMPLE</strong></span>
+          <span class="brand-sub">BOOM BAP &amp; MIDI STUDIO</span>
+        </div>
+      </div>
+
+      <div class="active-kit-pill" id="activeKitPill" title="Active Factory Kit">
+        <span class="pill-label">KIT</span>
+        <span class="pill-value" id="headerKitName">BoomBap-Kit-MDig Kit1 Am 86</span>
+      </div>
+    </div>
+
+    <div class="topbar-center">
+      <div class="transport-group">
+        <button id="btnPlay" class="btn-transport btn-play" type="button" aria-label="Play sequencer">
+          <span class="tri">▶</span> PLAY
+        </button>
+        <button id="btnStop" class="btn-transport" type="button" aria-label="Stop sequencer">■ STOP</button>
+        <button id="btnMetro" class="btn-transport btn-toggle" type="button" aria-pressed="false">METRO</button>
+        <button id="btnClockOut" class="btn-transport btn-toggle active" type="button" aria-pressed="true" title="Send MIDI Clock 0xF8 / Start 0xFA / Stop 0xFC over USB-C">CLK OUT</button>
+      </div>
+
+      <div class="tempo-readout">
+        <label class="mini-ctrl">
+          <span>BPM</span>
+          <input id="inputBpm" type="number" min="50" max="200" value="86" aria-label="Tempo BPM" />
+        </label>
+        <label class="mini-ctrl">
+          <span>SWING</span>
+          <input id="inputSwing" type="number" min="50" max="75" value="60" aria-label="MPC Swing percent" />
+          <span class="unit">%</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <div class="midi-leds" title="Live USB-C MIDI Activity">
+        <span class="led-wrap"><i id="ledMidiIn" class="led"></i>IN</span>
+        <span class="led-wrap"><i id="ledMidiOut" class="led"></i>OUT</span>
+      </div>
+      <button id="btnConnectMidi" class="btn-midi" type="button">
+        <span class="midi-icon">⚡</span> Connect MPC Sample MIDI
+      </button>
+      <div class="progress-chip" id="globalProgressChip" title="Overall MPC Mastery Progress">0% Mastery</div>
+    </div>
+  </header>
+
+  <!-- Primary 5-Tab Navigation -->
+  <nav class="nav-tabs" role="tablist" aria-label="MPC Sample Studio Sections">
+    <button class="nav-tab active" data-tab="deck" role="tab" aria-selected="true" type="button">
+      <span class="tab-ic">🎛</span><span>Pads &amp; FX</span>
+    </button>
+    <button class="nav-tab" data-tab="library" role="tab" aria-selected="false" type="button">
+      <span class="tab-ic">📦</span><span>Factory 104</span>
+    </button>
+    <button class="nav-tab" data-tab="labs" role="tab" aria-selected="false" type="button">
+      <span class="tab-ic">🎓</span><span>Boom Bap Labs</span>
+    </button>
+    <button class="nav-tab" data-tab="grader" role="tab" aria-selected="false" type="button">
+      <span class="tab-ic">🎯</span><span>Pocket &amp; Flips</span>
+    </button>
+    <button class="nav-tab" data-tab="hardware" role="tab" aria-selected="false" type="button">
+      <span class="tab-ic">🔌</span><span>Hardware &amp; MIDI</span>
+    </button>
+  </nav>
+
+  <!-- Main Content Area -->
+  <main class="main-shell">
+
+    <!-- ===================== TAB 1: PADS & FX DECK ===================== -->
+    <section id="tab-deck" class="tab-panel active" role="tabpanel">
+      <div class="deck-grid">
+        <!-- Left/Main Column: 4x4 Velocity Pads + Performance Bar -->
+        <div class="panel pad-deck-panel">
+          <div class="deck-header-row">
+            <div class="bank-selector" id="bankSelector" role="group" aria-label="Pad Banks A to H">
+              <!-- Rendered by JS: A..H -->
+            </div>
+            <div class="perf-modes" role="group" aria-label="MPC Performance Modes">
+              <button id="btn16Levels" class="mode-btn" type="button">16 LEVELS</button>
+              <button id="btnNoteRepeat" class="mode-btn" type="button">NOTE REPEAT</button>
+              <button id="btnFullLevel" class="mode-btn" type="button">FULL LEVEL</button>
+              <button id="btnPadMute" class="mode-btn" type="button">PAD MUTE</button>
+              <button id="btnShiftMode" class="mode-btn mode-shift" type="button">SHIFT</button>
+            </div>
+          </div>
+
+          <!-- Context Sub-bar for 16 Levels / Note Repeat / Theory Overlay -->
+          <div id="perfSubbar" class="perf-subbar">
+            <div class="subbar-group" id="subbar16L">
+              <span class="subbar-lbl">16L MODE:</span>
+              <select id="select16LevelMode" class="mini-select" aria-label="16 Levels mode">
+                <option value="pitch">Chromatic Pitch</option>
+                <option value="velocity">Velocity Spread</option>
+                <option value="filter">Filter Sweep</option>
+                <option value="tune">Tune (-7..+8 st)</option>
+              </select>
+              <span class="subbar-lbl">SCALE:</span>
+              <select id="selectPadScale" class="mini-select" aria-label="4x4 Scale Overlay">
+                <option value="none">Off</option>
+                <option value="minorPentatonic">Minor Pentatonic</option>
+                <option value="dorian">Dorian (Jazz-Rap)</option>
+                <option value="blues">Minor Blues</option>
+                <option value="m7Chord">m7 Chord Stab</option>
+                <option value="m9Chord">m9 Chord Stab</option>
+              </select>
+              <select id="selectPadRoot" class="mini-select" aria-label="Root Note"></select>
+            </div>
+            <div class="subbar-group" id="subbarNR">
+              <span class="subbar-lbl">REPEAT:</span>
+              <div class="rate-pills" id="noteRepeatRates">
+                <button class="rate-pill" data-rate="1/4" type="button">1/4</button>
+                <button class="rate-pill" data-rate="1/8" type="button">1/8</button>
+                <button class="rate-pill" data-rate="1/8T" type="button">1/8T</button>
+                <button class="rate-pill active" data-rate="1/16" type="button">1/16</button>
+                <button class="rate-pill" data-rate="1/16T" type="button">1/16T</button>
+                <button class="rate-pill" data-rate="1/32" type="button">1/32</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4x4 Akai MPC Tactile Pad Grid (Pads 13-16 Top -> Pads 1-4 Bottom) -->
+          <div id="padGrid" class="pad-grid" aria-label="16 MPC Sample Velocity Pads">
+            <!-- Rendered by JS -->
+          </div>
+
+          <!-- Compact Touch Velocity & Aftertouch Bar -->
+          <div class="pad-footer-bar">
+            <div class="pad-status-readout">
+              <span class="tag-pill" id="lastPadReadout">Ready — Tap pads or hit MPC Sample</span>
+              <span class="tag-pill tag-muted" id="audioStatusPill">Audio: Tap any pad to unlock</span>
+            </div>
+            <div class="pad-quick-actions">
+              <label class="inline-slider">
+                <span>RePitch Chops</span>
+                <input id="sliderChopPitch" type="range" min="-7" max="5" step="1" value="0" />
+                <strong id="valChopPitch">0 st</strong>
+              </label>
+              <button id="btnResampleQuick" class="btn-sm btn-accent" type="button" title="Bounce current Knob FX & Color Comp grit onto Pad 16">
+                ● Resample FX → Pad 16
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: K1-K3 Knobs, Legacy Fader, 4 FX Engines & 16-Step Sequencer -->
+        <div class="deck-side-col">
+          <!-- Hardware Knobs (K1-K3) & Legacy Fader -->
+          <div class="panel controls-panel">
+            <div class="panel-head">
+              <h3>K1–K3 Knobs &amp; Legacy Fader <span class="badge badge-cyan">Bi-Dir CC</span></h3>
+              <select id="selectFaderTarget" class="mini-select" aria-label="Legacy Fader Assignment">
+                <option value="filter">Fader → Filter Cutoff</option>
+                <option value="volume">Fader → Master Level</option>
+                <option value="vinyl">Fader → Vinyl Grit</option>
+                <option value="tune">Fader → Global Tune</option>
+              </select>
+            </div>
+
+            <div class="hw-controls-layout">
+              <div class="knobs-row">
+                <div class="knob-unit" data-control="k1">
+                  <div class="knob-dial" id="knobK1" role="slider" aria-label="Knob K1 Filter Cutoff" aria-valuemin="0" aria-valuemax="127" aria-valuenow="112" tabindex="0">
+                    <div class="knob-pointer"></div>
+                  </div>
+                  <div class="knob-meta">
+                    <strong>K1</strong>
+                    <span>LPF Cutoff</span>
+                    <em id="valK1">88%</em>
+                  </div>
+                </div>
+
+                <div class="knob-unit" data-control="k2">
+                  <div class="knob-dial" id="knobK2" role="slider" aria-label="Knob K2 Vinyl Emulator Grit" aria-valuemin="0" aria-valuemax="127" aria-valuenow="25" tabindex="0">
+                    <div class="knob-pointer"></div>
+                  </div>
+                  <div class="knob-meta">
+                    <strong>K2</strong>
+                    <span>Vinyl / 12-Bit</span>
+                    <em id="valK2">20%</em>
+                  </div>
+                </div>
+
+                <div class="knob-unit" data-control="k3">
+                  <div class="knob-dial" id="knobK3" role="slider" aria-label="Knob K3 Master Color Compressor" aria-valuemin="0" aria-valuemax="127" aria-valuenow="48" tabindex="0">
+                    <div class="knob-pointer"></div>
+                  </div>
+                  <div class="knob-meta">
+                    <strong>K3</strong>
+                    <span>Color Comp</span>
+                    <em id="valK3">38%</em>
+                  </div>
+                </div>
+              </div>
+
+              <div class="legacy-fader-unit">
+                <span class="fader-title">LEGACY FADER</span>
+                <div class="fader-track-wrap" id="legacyFaderTrack" role="slider" aria-label="Legacy Fader" aria-valuemin="0" aria-valuemax="127" aria-valuenow="112" tabindex="0">
+                  <div class="fader-ticks"></div>
+                  <div class="fader-fill" id="legacyFaderFill"></div>
+                  <div class="fader-cap" id="legacyFaderCap"></div>
+                </div>
+                <em id="valFader">88%</em>
+              </div>
+            </div>
+
+            <!-- 4 FX Engines Quick Bar -->
+            <div class="fx-strip">
+              <div class="fx-row">
+                <label class="fx-select-wrap">
+                  <span>Knob FX (28)</span>
+                  <select id="selectKnobFx" class="mini-select"></select>
+                </label>
+                <button id="btnToggleColorComp" class="btn-sm btn-toggle active" type="button">Color Comp: ON</button>
+              </div>
+              <div class="flex-beat-row">
+                <span class="subbar-lbl">FLEX BEAT (HOLD):</span>
+                <button class="flex-btn" data-flex="stutter8" type="button">1/8 Stutter</button>
+                <button class="flex-btn" data-flex="stutter16" type="button">1/16 Roll</button>
+                <button class="flex-btn" data-flex="half" type="button">Half-Speed</button>
+                <button class="flex-btn" data-flex="lpfdrop" type="button">LPF Drop</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Compact 16-Step 960-PPQN Swing Sequencer -->
+          <div class="panel seq-panel">
+            <div class="panel-head">
+              <h3>960 PPQN Step Sequencer <span id="seqSwingBadge" class="badge badge-amber">Swing 60%</span></h3>
+              <div class="seq-presets">
+                <button class="btn-xs" data-seq-preset="boombap" type="button">Boom Bap</button>
+                <button class="btn-xs" data-seq-preset="dilla" type="button">Dilla</button>
+                <button class="btn-xs" data-seq-preset="clear" type="button">Clear</button>
+              </div>
+            </div>
+            <div id="stepSequencerGrid" class="step-seq-grid">
+              <!-- Rendered by JS -->
+            </div>
+          </div>
+
+          <!-- Selected Pad Inspector (Mute Group, Pad Link, Tuning) -->
+          <div class="panel pad-inspector-panel">
+            <div class="panel-head">
+              <h3>Pad Edit: <span id="inspectPadTitle" class="text-accent">A01 Kick 1</span></h3>
+              <span id="inspectPadMidi" class="badge">Note 36 (C1)</span>
+            </div>
+            <div class="inspector-controls">
+              <label class="insp-item">
+                <span>Mute Group</span>
+                <select id="inspectMuteGroup" class="mini-select">
+                  <option value="0">Off (Poly)</option>
+                  <option value="1">Group 1 (Hi-Hats)</option>
+                  <option value="2">Group 2 (Chops)</option>
+                  <option value="3">Group 3 (Bass Mono)</option>
+                </select>
+              </label>
+              <label class="insp-item">
+                <span>Pad Link</span>
+                <select id="inspectPadLink" class="mini-select">
+                  <option value="-1">None</option>
+                  <option value="0">Link → A01 Kick</option>
+                  <option value="1">Link → A02 Snare</option>
+                  <option value="4">Link → A05 Kick 2</option>
+                  <option value="5">Link → A06 Clap</option>
+                </select>
+              </label>
+              <label class="insp-item">
+                <span>Pad Tune</span>
+                <input id="inspectPadTune" type="range" min="-12" max="12" value="0" />
+                <strong id="inspectPadTuneVal">0 st</strong>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 2: FACTORY LIBRARY (104 KITS + 15 CATEGORIES) ===================== -->
+    <section id="tab-library" class="tab-panel" role="tabpanel">
+      <!-- Hardware Loading Banner -->
+      <div class="panel load-guide-banner">
+        <div class="load-guide-header">
+          <div>
+            <h2>MPC Sample 2GB Internal Factory Library <span class="badge badge-red">104 Kits • 15 Categories • 1,900+ Samples</span></h2>
+            <p class="muted">Browse every factory <code>.xpj</code> kit, audition its sonic profile on the touch pads, and follow the exact hardware loading workflow.</p>
+          </div>
+          <div class="load-mode-compare">
+            <div class="compare-card compare-good">
+              <strong>Load Kit (Keep Your Groove)</strong>
+              <span><code>SHIFT + Pad 16 (PROJECT)</code> → <strong>Load Project</strong> → Internal → Kits → choose <strong>Load Kit</strong>. Swaps pad sounds without overwriting sequences!</span>
+            </div>
+            <div class="compare-card compare-alt">
+              <strong>Push Encoder (Full Project)</strong>
+              <span>Pushing the main data encoder loads the <strong>entire .xpj project + demo sequences</strong>, replacing your active sequence data.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-tabs inside Factory Library -->
+      <div class="subtab-bar" role="tablist">
+        <button class="subtab-btn active" data-libview="kits" type="button">All 104 Factory Kits (.xpj)</button>
+        <button class="subtab-btn" data-libview="categories" type="button">All 15 Sample Categories (1,900+)</button>
+        <button class="subtab-btn" data-libview="drills" type="button">Custom 8-Bank &amp; Template Drills</button>
+      </div>
+
+      <!-- Sub-view A: 104 Kits Catalog -->
+      <div id="libView-kits" class="lib-subview active">
+        <div class="panel filter-toolbar">
+          <input id="kitSearchInput" type="search" class="search-input" placeholder="Search all 104 kits (e.g. MDig, SP12, MPC60, BFD, Jazz Club, NeoSoul, 86, Am)..." />
+          <div class="filter-pills" id="kitGenreFilters">
+            <!-- Rendered by JS -->
+          </div>
+          <div class="filter-meta">
+            <label class="toggle-check">
+              <input id="filterFeaturedOnly" type="checkbox" />
+              <span>Prime Boom Bap / Vintage / Acoustic Only</span>
+            </label>
+            <span id="kitCountReadout" class="badge badge-amber">104 / 104 Kits</span>
+          </div>
+        </div>
+        <div id="kitsCatalogGrid" class="kits-grid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+
+      <!-- Sub-view B: All 15 Sample Categories -->
+      <div id="libView-categories" class="lib-subview">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>All 15 Factory Sample Categories</h3>
+            <span class="badge badge-cyan">One-Shots &amp; Loops Layering Playbook</span>
+          </div>
+          <div id="sampleCategoriesGrid" class="categories-grid">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Sub-view C: Custom Kit Building & Template Drills -->
+      <div id="libView-drills" class="lib-subview">
+        <div id="customKitDrillsContainer" class="drills-stack">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 3: BOOM BAP MASTERY LABS ===================== -->
+    <section id="tab-labs" class="tab-panel" role="tabpanel">
+      <div class="subtab-bar" role="tablist">
+        <button class="subtab-btn active" data-labid="lab-1" type="button">Lab 1: Boom Bap &amp; Lazy-Chop</button>
+        <button class="subtab-btn" data-labid="lab-2" type="button">Lab 2: MPC60/SP-1200 Grit &amp; Resample</button>
+        <button class="subtab-btn" data-labid="lab-3" type="button">Lab 3: 16 Levels Music Theory &amp; Fader</button>
+      </div>
+
+      <div id="labDetailContainer" class="lab-layout">
+        <!-- Left: Curriculum Workflow Steps -->
+        <div class="panel lab-workflow-panel" id="labWorkflowContent"></div>
+
+        <!-- Right: Interactive Lab Workbench -->
+        <div class="panel lab-workbench-panel" id="labWorkbenchContent"></div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 4: POCKET GRADER & FLIP CHALLENGES ===================== -->
+    <section id="tab-grader" class="tab-panel" role="tabpanel">
+      <div class="grader-layout">
+        <!-- Real-Time Boom Bap Pocket & Velocity Grader -->
+        <div class="panel grader-main-panel">
+          <div class="panel-head">
+            <div>
+              <h2>Real-Time Boom Bap Pocket &amp; Velocity Grader</h2>
+              <p class="muted">Evaluates both <strong>on-screen touch pads</strong> and <strong>incoming USB-C MIDI pads</strong> against live MPC Swing (960 PPQN ticks + velocity dynamics).</p>
+            </div>
+            <div class="grader-top-actions">
+              <select id="selectGraderPattern" class="mini-select" aria-label="Grader Pattern"></select>
+              <button id="btnStartGrader" class="btn-accent" type="button">▶ Start Pocket Drill</button>
+              <button id="btnMuteGuide" class="btn-sm btn-toggle" type="button">Backing Guide: ON</button>
+            </div>
+          </div>
+
+          <!-- Live Timing Meter & Scorecards -->
+          <div class="grader-hud">
+            <div class="hud-stat">
+              <span>GROOVE SCORE</span>
+              <strong id="graderScoreVal">—</strong>
+            </div>
+            <div class="hud-stat">
+              <span>STREAK</span>
+              <strong id="graderStreakVal">0</strong>
+            </div>
+            <div class="hud-stat">
+              <span>TIMING OFFSET</span>
+              <strong id="graderOffsetVal">0 ms</strong>
+              <small id="graderTicksVal">0 ticks (960 PPQN)</small>
+            </div>
+            <div class="hud-stat">
+              <span>LAST HIT</span>
+              <strong id="graderRatingVal">Ready</strong>
+              <small id="graderVelVal">Vel — / Target —</small>
+            </div>
+          </div>
+
+          <!-- Visual Swing Pocket Timing Needle -->
+          <div class="pocket-meter">
+            <div class="pocket-labels">
+              <span>EARLY (-80ms)</span>
+              <span class="pocket-center-lbl">★ IN THE POCKET (±22ms) ★</span>
+              <span>LAID-BACK (+80ms)</span>
+            </div>
+            <div class="pocket-bar">
+              <div class="pocket-sweetspot"></div>
+              <div id="pocketNeedle" class="pocket-needle"></div>
+            </div>
+          </div>
+
+          <!-- Live Step Pattern Guide Strip -->
+          <div id="graderPatternStrip" class="grader-pattern-strip"></div>
+
+          <!-- Touch-First 4 Core Boom Bap Drum Pads right inside Grader -->
+          <div class="grader-pads-wrap">
+            <div id="graderPadRow" class="grader-pads">
+              <!-- Kick, Snare, Closed Hat, Open Hat large multi-touch pads -->
+            </div>
+          </div>
+
+          <!-- Rolling Hit Feed -->
+          <div id="graderHistory" class="grader-history"></div>
+        </div>
+
+        <!-- "Flip This Factory Kit" Beat Challenges -->
+        <div class="panel flips-panel">
+          <div class="panel-head">
+            <h3>"Flip This Factory Kit" Challenges</h3>
+            <span id="flipProgressBadge" class="badge badge-amber">0 / 6 Completed</span>
+          </div>
+          <div id="flipChallengesList" class="flips-list">
+            <!-- Rendered by JS -->
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== TAB 5: HARDWARE REFERENCE & MIDI MONITOR ===================== -->
+    <section id="tab-hardware" class="tab-panel" role="tabpanel">
+      <div class="hw-ref-grid">
+        <!-- Bidirectional USB-C MIDI Console & Port Monitor -->
+        <div class="panel midi-console-panel">
+          <div class="panel-head">
+            <h3>Bidirectional USB-C Web MIDI Console</h3>
+            <span id="midiStatusBadge" class="badge">Disconnected</span>
+          </div>
+
+          <div class="midi-port-grid">
+            <label class="insp-item">
+              <span>MIDI Input (MPC Sample → iPad)</span>
+              <select id="selectMidiIn" class="mini-select">
+                <option value="all">All Connected MIDI Inputs</option>
+              </select>
+            </label>
+            <label class="insp-item">
+              <span>MIDI Output (iPad → MPC Sample)</span>
+              <select id="selectMidiOut" class="mini-select">
+                <option value="">No MIDI Output Connected</option>
+              </select>
+            </label>
+            <label class="insp-item">
+              <span>TX MIDI Channel</span>
+              <select id="selectMidiChannel" class="mini-select">
+                <!-- Ch 1..16 -->
+              </select>
+            </label>
+          </div>
+
+          <!-- CC Learn Mapping Row -->
+          <div class="cc-learn-bar">
+            <span class="subbar-lbl">HARDWARE CC MAP (TAP TO LEARN):</span>
+            <button class="btn-xs cc-learn-btn" data-learn="k1" type="button">K1: <strong id="ccLblK1">CC 16/74</strong></button>
+            <button class="btn-xs cc-learn-btn" data-learn="k2" type="button">K2: <strong id="ccLblK2">CC 17/71</strong></button>
+            <button class="btn-xs cc-learn-btn" data-learn="k3" type="button">K3: <strong id="ccLblK3">CC 18/73</strong></button>
+            <button class="btn-xs cc-learn-btn" data-learn="fader" type="button">Fader: <strong id="ccLblFader">CC 7/1</strong></button>
+          </div>
+
+          <div class="midi-test-row">
+            <button id="btnMidiTestNote" class="btn-sm" type="button">Send Test Note (C1 / 36)</button>
+            <button id="btnMidiTestClock" class="btn-sm" type="button">Send Clock Pulse (0xFA/F8/FC)</button>
+            <button id="btnClearMidiLog" class="btn-sm" type="button">Clear Log</button>
+            <button id="btnResetProgress" class="btn-sm btn-danger" type="button">Reset Saved Progress</button>
+          </div>
+
+          <div id="midiLogMonitor" class="midi-log-box" aria-live="polite">
+            <div class="midi-log-empty">Tap "Connect MPC Sample MIDI" above to attach USB-C MIDI ports and monitor Notes, Velocity, Poly Aftertouch, CC &amp; Clock in real time.</div>
+          </div>
+        </div>
+
+        <!-- Shift + Pad 1-16 Reference & All 4 FX Engines -->
+        <div class="panel shift-fx-panel">
+          <div class="panel-head">
+            <h3>Shift + Pad (1–16) Shortcuts &amp; All 4 FX Engines</h3>
+            <span class="badge badge-red">Firmware Reference</span>
+          </div>
+
+          <div class="shift-grid" id="shiftRefGrid"></div>
+
+          <div class="fx-catalog-tabs">
+            <button class="btn-xs active" data-fxcat="padFx" type="button">Pad FX (16)</button>
+            <button class="btn-xs" data-fxcat="knobFx" type="button">Knob FX (28)</button>
+            <button class="btn-xs" data-fxcat="flexBeat" type="button">Flex Beat (16)</button>
+            <button class="btn-xs" data-fxcat="colorComp" type="button">Master Color Comp</button>
+          </div>
+          <div id="fxCatalogContent" class="fx-catalog-chips"></div>
+        </div>
+      </div>
+
+      <!-- All 6 Hardware Subsystems Checklists -->
+      <div class="panel subsystems-wrapper">
+        <div class="panel-head">
+          <h2>All 6 MPC Sample Hardware &amp; Firmware Subsystems</h2>
+          <span id="hwChecklistBadge" class="badge badge-cyan">0 / 29 Mastered</span>
+        </div>
+        <div id="subsystemsGrid" class="subsystems-grid">
+          <!-- Rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
