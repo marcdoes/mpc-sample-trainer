@@ -97,7 +97,7 @@ export const SHIFT_PAD_MAP = [
   { pad: 5, label: 'Double Speed', desc: '2× playback speed for halftime flips' },
   { pad: 6, label: 'Half Speed', desc: '0.5× playback speed for heavy chopped feel' },
   { pad: 7, label: 'Step Edit', desc: 'Edit step velocity & micro-timing ticks' },
-  { pad: 8, label: 'USB Audio/MIDI', desc: 'Route USB-C iPad Audio/MIDI input directly' },
+  { pad: 8, label: 'MIDI Config', desc: 'MIDI Port=USB, Pad MIDI In=On, Pad MIDI Out=Always, Sync=Clock' },
   { pad: 9, label: 'Pad Link', desc: 'Link two or more pads to trigger together' },
   { pad: 10, label: 'Mute Group', desc: 'Assign choke groups (Hats = 1, Chops = 2)' },
   { pad: 11, label: 'Copy Pad/Seq', desc: 'Duplicate pad settings or sequences' },
