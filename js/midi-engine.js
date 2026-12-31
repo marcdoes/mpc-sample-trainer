@@ -148,6 +148,12 @@ export class MpcMidiEngine {
 
   setOutputPort(id) {
     this.selectedOutputId = id;
+    const out = this._getActiveOutput();
+    if (out && typeof out.open === 'function' && out.connection !== 'open') {
+      out.open().catch((err) => {
+        this._pushLog('ERR', [], `Could not open OUT "${out.name}": ${err.message || err}`);
+      });
+    }
     this._emit('ports', {
       inputs: this.inputs,
       outputs: this.outputs,
@@ -159,8 +165,23 @@ export class MpcMidiEngine {
   _bindInputs() {
     this.inputs.forEach((input) => {
       const active = this.selectedInputId === 'all' || input.id === this.selectedInputId;
-      input.onmidimessage = active ? (ev) => this._handleMessage(ev, input) : null;
+      if (active) {
+        input.onmidimessage = (ev) => this._handleMessage(ev, input);
+        if (typeof input.open === 'function' && input.connection !== 'open') {
+          input.open().catch((err) => {
+            this._pushLog('ERR', [], `Could not open IN "${input.name}": ${err.message || err}`);
+          });
+        }
+      } else {
+        input.onmidimessage = null;
+      }
     });
+    const out = this._getActiveOutput();
+    if (out && typeof out.open === 'function' && out.connection !== 'open') {
+      out.open().catch((err) => {
+        this._pushLog('ERR', [], `Could not open OUT "${out.name}": ${err.message || err}`);
+      });
+    }
   }
 
   startMidiLearn(target) {
@@ -228,6 +249,9 @@ export class MpcMidiEngine {
       const matchedControl = this._ccToControl(d1);
       this._pushLog('IN', data, `CC ${d1} = ${d2}${matchedControl ? ` → ${matchedControl.toUpperCase()}` : ''}`);
       this._emit('cc', { cc: d1, value: d2, norm, control: matchedControl, channel: ch });
+    } else {
+      // Log any other incoming MIDI message (Program Change, Pitch Bend, System, etc.)
+      this._pushLog('IN', data, `${port.name}: MIDI 0x${status.toString(16).toUpperCase()} [Ch ${ch + 1}]`);
     }
   }
 
